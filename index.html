@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>La Aventura de Cachetes 🎉</title>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #1e1b4b;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            touch-action: none;
+        }
+
+        .hidden { display: none !important; }
+
+        /* Contenedor principal del juego */
+        #gameWrapper {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            height: 100%;
+            max-height: 540px;
+            display: flex;
+            flex-direction: column;
+            background: #0f172a;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            overflow: hidden;
+        }
+
+        @media (min-width: 820px) {
+            #gameWrapper {
+                border-radius: 20px;
+                border: 3px solid rgba(255,255,255,0.2);
+            }
+        }
+
+        /* Barra superior de estado */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+            color: #fff;
+            font-weight: 800;
+            font-size: 0.95rem;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            pointer-events: none;
+        }
+
+        .hud-pill {
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(4px);
+            padding: 5px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(255,255,255,0.25);
+        }
+
+        /* Canvas del juego */
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            flex: 1;
+        }
+
+        /* Controles táctiles para celular */
+        #touchControls {
+            position: absolute;
+            bottom: 14px;
+            left: 14px;
+            right: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 15;
+            pointer-events: none;
+        }
+
+        .control-group {
+            display: flex;
+            gap: 12px;
+            pointer-events: auto;
+        }
+
+        .ctrl-btn {
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.65);
+            background: rgba(255,255,255,0.22);
+            backdrop-filter: blur(6px);
+            color: #fff;
+            font-size: 1.5rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.25);
+            transition: transform 0.08s ease, background 0.08s ease;
+        }
+
+        .ctrl-btn:active, .ctrl-btn.pressed {
+            transform: scale(0.9);
+            background: rgba(236, 72, 153, 0.65);
+        }
+
+        .ctrl-jump {
+            width: 68px;
+            height: 68px;
+            background: rgba(236, 72, 153, 0.45);
+        }
+
+        /* Pantallas / Modales (Inicio, Mensajes de Nivel, Final) */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.82);
+            backdrop-filter: blur(8px);
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-card {
+            background: #ffffff;
+            color: #1e293b;
+            width: 100%;
+            max-width: 400px;
+            border-radius: 24px;
+            padding: 26px 22px;
+            text-align: center;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+            animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.85) translateY(15px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .modal-title {
+            font-size: 1.55rem;
+            font-weight: 800;
+            background: linear-gradient(to right, #ec4899, #8b5cf6, #f59e0b);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .modal-text {
+            font-size: 0.98rem;
+            line-height: 1.5;
+            color: #475569;
+            margin-bottom: 18px;
+            font-weight: 600;
+        }
+
+        .btn-main {
+            width: 100%;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 16px;
+            background: linear-gradient(to right, #ec4899, #a855f7);
+            color: #fff;
+            font-size: 1.05rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(236, 72, 153, 0.45);
+            transition: transform 0.12s ease;
+        }
+
+        .btn-main:active { transform: scale(0.96); }
+
+        .photos-final {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin: 12px 0 16px;
+        }
+
+        .photo-ring {
+            width: 92px;
+            height: 92px;
+            border-radius: 50%;
+            padding: 3px;
+            background: linear-gradient(to top right, #ec4899, #facc15, #a855f7);
+        }
+
+        .photo-ring img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #fff;
+            display: block;
+        }
+
+        .coupon {
+            background: linear-gradient(to right, #fefce8, #fdf2f8);
+            border: 2px dashed #ec4899;
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 16px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: #be185d;
+        }
+
+        #confettiCanvas {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 40;
+        }
+    </style>
+</head>
+<body>
+    <audio id="audio-cumple" src="audiocumple.mpeg" preload="auto"></audio>
+    <canvas id="confettiCanvas"></canvas>
+
+    <div id="gameWrapper">
+        <!-- HUD -->
+        <div id="hud" class="hidden">
+            <div class="hud-pill" id="levelDisplay">Nivel 1 / 3</div>
+            <div class="hud-pill" id="heartsDisplay">❤️ 0 / 3</div>
+        </div>
+
+        <!-- Canvas principal -->
+        <canvas id="gameCanvas" width="800" height="480"></canvas>
+
+        <!-- Controles táctiles -->
+        <div id="touchControls" class="hidden">
+            <div class="control-group">
+                <button class="ctrl-btn" id="btnLeft" aria-label="Izquierda">⬅️</button>
+                <button class="ctrl-btn" id="btnRight" aria-label="Derecha">➡️</button>
+            </div>
+            <div class="control-group">
+                <button class="ctrl-btn ctrl-jump" id="btnJump" aria-label="Saltar">⬆️</button>
+            </div>
+        </div>
+
+        <!-- PANTALLA DE INICIO -->
+        <div id="startOverlay" class="overlay">
+            <div class="modal-card">
+                <div style="font-size: 3rem; margin-bottom: 6px;">🎮🎂</div>
+                <h1 class="modal-title">La Aventura de Cachetes</h1>
+                <p class="modal-text">
+                    Supera los <strong>3 niveles</strong>, recoge los corazones ❤️ y encuentra tu regalo final 🎁.<br>
+                    Cada nivel desbloquea un mensaje especial.
+                </p>
+                <p style="font-size: 0.78rem; color: #94a3b8; margin-bottom: 16px;">
+                    Usa las flechas o los botones en pantalla para moverte y saltar.
+                </p>
+                <button class="btn-main" id="btnStart">¡Empezar aventura! ✨</button>
+            </div>
+        </div>
+
+        <!-- MODAL ENTRE NIVELES -->
+        <div id="levelOverlay" class="overlay hidden">
+            <div class="modal-card">
+                <div style="font-size: 2.8rem; margin-bottom: 6px;" id="lvlEmoji">💖</div>
+                <h2 class="modal-title" id="lvlTitle">¡Nivel 1 completado!</h2>
+                <p class="modal-text" id="lvlMessage"></p>
+                <button class="btn-main" id="btnNextLevel">Siguiente nivel ➡️</button>
+            </div>
+        </div>
+
+        <!-- PANTALLA FINAL -->
+        <div id="finalOverlay" class="overlay hidden">
+            <div class="modal-card">
+                <h2 class="modal-title">¡Feliz Cumpleaños, Cachetes! 🎉</h2>
+                <div class="photos-final">
+                    <div class="photo-ring"><img src="Cachetesprime.jpeg" alt="Foto 1"></div>
+                    <div class="photo-ring"><img src="cachetespress.jpeg" alt="Foto 2"></div>
+                </div>
+                <p class="modal-text" style="font-size: 0.92rem; margin-bottom: 12px;">
+                    <strong>Encontraste el regalo final 🎁</strong><br>
+                    Que este nuevo año te traiga salud, paz, viajes, risas y todo lo bonito que mereces. ¡Te quiero muchísimo!
+                </p>
+                <div class="coupon">
+                    🎟️ Cupón oficial: Vale por una comida / helado / salida cuando tú digas 🫶
+                </div>
+                <button class="btn-main" id="btnReplay">Volver a jugar 🔄</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const audio = document.getElementById('audio-cumple');
+
+        const hud = document.getElementById('hud');
+        const levelDisplay = document.getElementById('levelDisplay');
+        const heartsDisplay = document.getElementById('heartsDisplay');
+        const touchControls = document.getElementById('touchControls');
+
+        const startOverlay = document.getElementById('startOverlay');
+        const levelOverlay = document.getElementById('levelOverlay');
+        const finalOverlay = document.getElementById('finalOverlay');
+
+        const lvlEmoji = document.getElementById('lvlEmoji');
+        const lvlTitle = document.getElementById('lvlTitle');
+        const lvlMessage = document.getElementById('lvlMessage');
+
+        // Cargar imagen del personaje
+        const playerImg = new Image();
+        let imgLoaded = false;
+        playerImg.onload = () => { imgLoaded = true; };
+        playerImg.src = 'papacachetes.jpeg';
+
+        // Definición de los 3 niveles (coordenadas base 800x480)
+        const levels = [
+            {
+                bgTop: '#38bdf8', bgBottom: '#fef08a',
+                platformColor: '#10b981', groundColor: '#047857',
+                goalEmoji: '🚩',
+                emoji: '🌟',
+                title: '¡Nivel 1 completado!',
+                message: 'Gracias por llenar de alegría y risas cada momento. Tienes una forma única de hacer que cualquier día sea mucho mejor. ¡Feliz cumple #24! 💖',
+                platforms: [
+                    { x: 0, y: 420, w: 800, h: 60 },
+                    { x: 150, y: 340, w: 120, h: 20 },
+                    { x: 340, y: 270, w: 130, h: 20 },
+                    { x: 530, y: 210, w: 140, h: 20 }
+                ],
+                hearts: [
+                    { x: 205, y: 300, collected: false },
+                    { x: 405, y: 230, collected: false },
+                    { x: 600, y: 170, collected: false }
+                ],
+                enemies: [],
+                goal: { x: 730, y: 365 }
+            },
+            {
+                bgTop: '#6366f1', bgBottom: '#f472b6',
+                platformColor: '#a855f7', groundColor: '#6b21a8',
+                goalEmoji: '🏁',
+                emoji: '💜',
+                title: '¡Nivel 2 completado!',
+                message: 'Que nunca te falten motivos para sonreír, sueños por cumplir ni personas que te valoren de verdad. ¡Eres increíble y mereces lo mejor del mundo! ✨',
+                platforms: [
+                    { x: 0, y: 420, w: 220, h: 60 },
+                    { x: 300, y: 420, w: 200, h: 60 },
+                    { x: 580, y: 420, w: 220, h: 60 },
+                    { x: 160, y: 320, w: 110, h: 20 },
+                    { x: 350, y: 250, w: 120, h: 20 },
+                    { x: 520, y: 300, w: 110, h: 20 }
+                ],
+                hearts: [
+                    { x: 215, y: 280, collected: false },
+                    { x: 410, y: 210, collected: false },
+                    { x: 575, y: 260, collected: false }
+                ],
+                enemies: [
+                    { x: 320, y: 386, w: 32, h: 32, minX: 305, maxX: 465, vx: 2.2, emoji: '😴' }
+                ],
+                goal: { x: 725, y: 365 }
+            },
+            {
+                bgTop: '#0f172a', bgBottom: '#312e81',
+                platformColor: '#f59e0b', groundColor: '#b45309',
+                goalEmoji: '🎁',
+                emoji: '🎉',
+                title: '¡Lo lograste!',
+                message: '',
+                platforms: [
+                    { x: 0, y: 420, w: 180, h: 60 },
+                    { x: 230, y: 350, w: 100, h: 20 },
+                    { x: 390, y: 290, w: 110, h: 20 },
+                    { x: 230, y: 220, w: 100, h: 20 },
+                    { x: 440, y: 170, w: 130, h: 20 },
+                    { x: 630, y: 230, w: 170, h: 20 }
+                ],
+                hearts: [
+                    { x: 280, y: 310, collected: false },
+                    { x: 280, y: 180, collected: false },
+                    { x: 505, y: 130, collected: false }
+                ],
+                enemies: [
+                    { x: 400, y: 256, w: 32, h: 32, minX: 390, maxX: 468, vx: 2.0, emoji: '👵' }
+                ],
+                goal: { x: 720, y: 175 }
+            }
+        ];
+
+        let currentLevelIdx = 0;
+        let gameState = 'menu'; // menu, playing, paused, win
+        let keys = { left: false, right: false, jump: false };
+
+        const player = {
+            x: 40, y: 360, w: 42, h: 42,
+            vx: 0, vy: 0,
+            speed: 4.5, jumpPower: -12.5, gravity: 0.58,
+            onGround: false
+        };
+
+        function resetPlayer() {
+            player.x = 40;
+            player.y = 350;
+            player.vx = 0;
+            player.vy = 0;
+            player.onGround = false;
+        }
+
+        function loadLevel(idx) {
+            currentLevelIdx = idx;
+            const lvl = levels[idx];
+            lvl.hearts.forEach(h => h.collected = false);
+            resetPlayer();
+            updateHUD();
+        }
+
+        function updateHUD() {
+            const lvl = levels[currentLevelIdx];
+            const collected = lvl.hearts.filter(h => h.collected).length;
+            levelDisplay.textContent = `Nivel ${currentLevelIdx + 1} / ${levels.length}`;
+            heartsDisplay.textContent = `❤️ ${collected} / ${lvl.hearts.length}`;
+        }
+
+        function startGame() {
+            if (audio) { audio.currentTime = 0; audio.play().catch(() => {}); }
+            startOverlay.classList.add('hidden');
+            finalOverlay.classList.add('hidden');
+            hud.classList.remove('hidden');
+            touchControls.classList.remove('hidden');
+            stopConfetti();
+            loadLevel(0);
+            gameState = 'playing';
+        }
+
+        function nextLevel() {
+            levelOverlay.classList.add('hidden');
+            loadLevel(currentLevelIdx + 1);
+            gameState = 'playing';
+        }
+
+        // Eventos de botones
+        document.getElementById('btnStart').addEventListener('click', startGame);
+        document.getElementById('btnNextLevel').addEventListener('click', nextLevel);
+        document.getElementById('btnReplay').addEventListener('click', startGame);
+
+        // Teclado
+        window.addEventListener('keydown', e => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') {
+                keys.jump = true;
+                e.preventDefault();
+            }
+        });
+        window.addEventListener('keyup', e => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') keys.jump = false;
+        });
+
+        // Controles táctiles
+        function bindTouch(id, keyName) {
+            const el = document.getElementById(id);
+            const on = e => { e.preventDefault(); keys[keyName] = true; el.classList.add('pressed'); };
+            const off = e => { e.preventDefault(); keys[keyName] = false; el.classList.remove('pressed'); };
+            el.addEventListener('touchstart', on, { passive: false });
+            el.addEventListener('touchend', off, { passive: false });
+            el.addEventListener('touchcancel', off, { passive: false });
+            el.addEventListener('mousedown', on);
+            el.addEventListener('mouseup', off);
+            el.addEventListener('mouseleave', off);
+        }
+        bindTouch('btnLeft', 'left');
+        bindTouch('btnRight', 'right');
+        bindTouch('btnJump', 'jump');
+
+        // Bucle principal
+        function update() {
+            if (gameState !== 'playing') return;
+            const lvl = levels[currentLevelIdx];
+
+            // Movimiento horizontal
+            if (keys.left) player.vx = -player.speed;
+            else if (keys.right) player.vx = player.speed;
+            else player.vx = 0;
+
+            // Salto
+            if (keys.jump && player.onGround) {
+                player.vy = player.jumpPower;
+                player.onGround = false;
+            }
+
+            // Gravedad
+            player.vy += player.gravity;
+            player.x += player.vx;
+            player.y += player.vy;
+
+            // Límites laterales
+            if (player.x < 0) player.x = 0;
+            if (player.x + player.w > canvas.width) player.x = canvas.width - player.w;
+
+            // Caída al vacío -> reinicia posición
+            if (player.y > canvas.height + 40) {
+                resetPlayer();
+            }
+
+            // Colisiones con plataformas
+            player.onGround = false;
+            for (const p of lvl.platforms) {
+                if (player.x + player.w > p.x && player.x < p.x + p.w) {
+                    if (player.vy >= 0 && player.y + player.h >= p.y && player.y + player.h - player.vy <= p.y + 12) {
+                        player.y = p.y - player.h;
+                        player.vy = 0;
+                        player.onGround = true;
+                    }
+                }
+            }
+
+            // Recoger corazones
+            for (const h of lvl.hearts) {
+                if (!h.collected) {
+                    const dx = (player.x + player.w / 2) - h.x;
+                    const dy = (player.y + player.h / 2) - h.y;
+                    if (Math.hypot(dx, dy) < 34) {
+                        h.collected = true;
+                        updateHUD();
+                    }
+                }
+            }
+
+            // Enemigos móviles
+            for (const en of lvl.enemies) {
+                en.x += en.vx;
+                if (en.x <= en.minX || en.x >= en.maxX) en.vx *= -1;
+                if (player.x + player.w - 6 > en.x && player.x + 6 < en.x + en.w &&
+                    player.y + player.h - 6 > en.y && player.y + 6 < en.y + en.h) {
+                    resetPlayer();
+                }
+            }
+
+            // Llegar a la meta
+            const g = lvl.goal;
+            const gdx = (player.x + player.w / 2) - g.x;
+            const gdy = (player.y + player.h / 2) - (g.y + 20);
+            if (Math.hypot(gdx, gdy) < 42) {
+                if (currentLevelIdx < levels.length - 1) {
+                    gameState = 'paused';
+                    lvlEmoji.textContent = lvl.emoji;
+                    lvlTitle.textContent = lvl.title;
+                    lvlMessage.textContent = lvl.message;
+                    levelOverlay.classList.remove('hidden');
+                } else {
+                    gameState = 'win';
+                    touchControls.classList.add('hidden');
+                    hud.classList.add('hidden');
+                    finalOverlay.classList.remove('hidden');
+                    startConfetti();
+                }
+            }
+        }
+
+        function draw() {
+            const lvl = levels[currentLevelIdx];
+            // Fondo degradado
+            const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            grad.addColorStop(0, lvl.bgTop);
+            grad.addColorStop(1, lvl.bgBottom);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Plataformas
+            for (const p of lvl.platforms) {
+                ctx.fillStyle = lvl.groundColor;
+                ctx.fillRect(p.x, p.y, p.w, p.h);
+                ctx.fillStyle = lvl.platformColor;
+                ctx.fillRect(p.x, p.y, p.w, 10);
+            }
+
+            // Corazones
+            ctx.font = '28px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const bob = Math.sin(Date.now() / 220) * 4;
+            for (const h of lvl.hearts) {
+                if (!h.collected) ctx.fillText('❤️', h.x, h.y + bob);
+            }
+
+            // Enemigos
+            ctx.font = '32px sans-serif';
+            for (const en of lvl.enemies) {
+                ctx.fillText(en.emoji, en.x + en.w / 2, en.y + en.h / 2);
+            }
+
+            // Meta / Regalo
+            ctx.font = lvl.goalEmoji === '🎁' ? '48px sans-serif' : '44px sans-serif';
+            ctx.fillText(lvl.goalEmoji, lvl.goal.x, lvl.goal.y + 20 + bob * 0.5);
+
+            // Jugador (foto circular + coronita)
+            const cx = player.x + player.w / 2;
+            const cy = player.y + player.h / 2;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, player.w / 2, 0, Math.PI * 2);
+            ctx.closePath();
+            ctx.clip();
+            if (imgLoaded) {
+                ctx.drawImage(playerImg, player.x, player.y, player.w, player.h);
+            } else {
+                ctx.fillStyle = '#fbbf24';
+                ctx.fillRect(player.x, player.y, player.w, player.h);
+                ctx.font = '26px sans-serif';
+                ctx.fillText('😊', cx, cy + 2);
+            }
+            ctx.restore();
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(cx, cy, player.w / 2, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.font = '18px sans-serif';
+            ctx.fillText('👑', cx, player.y - 6);
+        }
+
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+        loop();
+
+        // CONFETI
+        const cCanvas = document.getElementById('confettiCanvas');
+        const cCtx = cCanvas.getContext('2d');
+        let particles = [], confettiTimer = null;
+        const colors = ['#ec4899', '#a855f7', '#facc15', '#38bdf8', '#4ade80'];
+
+        function resizeConfetti() {
+            cCanvas.width = window.innerWidth;
+            cCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeConfetti);
+        resizeConfetti();
+
+        function spawnConfetti(n = 30) {
+            for (let i = 0; i < n; i++) {
+                particles.push({
+                    x: Math.random() * cCanvas.width,
+                    y: -20,
+                    s: Math.random() * 8 + 5,
+                    c: colors[Math.floor(Math.random() * colors.length)],
+                    vy: Math.random() * 3.5 + 2,
+                    vx: Math.random() * 3 - 1.5
+                });
+            }
+        }
+
+        function startConfetti() {
+            spawnConfetti(100);
+            if (!confettiTimer) confettiTimer = setInterval(() => spawnConfetti(20), 600);
+            animateConfetti();
+        }
+
+        function stopConfetti() {
+            clearInterval(confettiTimer);
+            confettiTimer = null;
+            particles = [];
+            cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+        }
+
+        function animateConfetti() {
+            if (!confettiTimer && particles.length === 0) return;
+            cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.y += p.vy;
+                p.x += p.vx;
+                cCtx.fillStyle = p.c;
+                cCtx.fillRect(p.x, p.y, p.s, p.s / 2);
+                if (p.y > cCanvas.height + 20) particles.splice(i, 1);
+            }
+            requestAnimationFrame(animateConfetti);
+        }
+    </script>
+</body>
+</html>
